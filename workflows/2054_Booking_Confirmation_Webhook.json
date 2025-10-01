@@ -1,0 +1,165 @@
+{
+  "name": "Booking Confirmation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking-webhook",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "webhookId": "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "customer_name",
+              "value": "={{$json.body.customer_name}}"
+            },
+            {
+              "name": "customer_email",
+              "value": "={{$json.body.customer_email}}"
+            },
+            {
+              "name": "booking_date",
+              "value": "={{$json.body.booking_date}}"
+            },
+            {
+              "name": "service_name",
+              "value": "={{$json.body.service_name}}"
+            }
+          ]
+        },
+        "options": {
+          "keepOnlySet": true
+        }
+      },
+      "name": "Set Booking Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "from": "your-email@example.com",
+        "to": "={{$node[\"Set Booking Details\"].json[\"customer_email\"]}}",
+        "subject": "Booking Confirmation for {{$node[\"Set Booking Details\"].json[\"service_name\"]}}",
+        "text": "Hello {{$node[\"Set Booking Details\"].json[\"customer_name\"]}},\n\nThis is a confirmation for your booking of '{{$node[\"Set Booking Details\"].json[\"service_name\"]}}' on {{$node[\"Set Booking Details\"].json[\"booking_date\"]}}.\n\nThank you!",
+        "options": {}
+      },
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 1,
+      "position": [
+        690,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": "",
+        "sheetName": "Bookings",
+        "operation": "append",
+        "fields": {
+          "values": [
+            {
+              "field": "Name",
+              "value": "={{$node[\"Set Booking Details\"].json[\"customer_name\"]}}"
+            },
+            {
+              "field": "Email",
+              "value": "={{$node[\"Set Booking Details\"].json[\"customer_email\"]}}"
+            },
+            {
+              "field": "Date",
+              "value": "={{$node[\"Set Booking Details\"].json[\"booking_date\"]}}"
+            },
+            {
+              "field": "Service",
+              "value": "={{$node[\"Set Booking Details\"].json[\"service_name\"]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [
+        910,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "notes": "## Booking Confirmation Workflow\n\nThis workflow handles new booking requests. It serves as a template and requires configuration before use.\n\n**Setup Instructions:**\n\n1.  **Webhook Trigger:**\n    - After importing, activate the workflow. The webhook URL will be generated automatically. Use this URL to send your booking data.\n    - The webhook expects a JSON body with `customer_name`, `customer_email`, `booking_date`, and `service_name`.\n\n2.  **Send Confirmation Email (Gmail Node):**\n    - Select your Gmail API credentials from the 'Credential' dropdown.\n    - Update the 'From' email address.\n\n3.  **Log to Google Sheet (Google Sheets Node):**\n    - Select your Google Sheets API credentials from the 'Credential' dropdown.\n    - Enter your Google Sheet ID in the 'Document ID' field.\n    - Ensure your sheet has columns named: 'Name', 'Email', 'Date', and 'Service'."
+      },
+      "name": "Workflow Documentation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        50,
+        50
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Booking Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Booking Details": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "tags": [
+    "booking",
+    "webhook",
+    "email",
+    "automation",
+    "template"
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
